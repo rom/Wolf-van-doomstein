@@ -102,7 +102,7 @@ export const DECOR = {
 // Level themes: which materials and decorations each uses, and the mood.
 export const THEMES = {
   dungeon: {
-    walls: ['stone', 'stone_moss', 'brick_dark', 'stone_blood', 'banner_red'], floor: ['floor_flagstone', 'floor_flagstone', 'floor_dirt', 'floor_flagstone', 'floor_blood'], ceil: ['ceil_stone', 'ceil_rock'],
+    walls: ['stone', 'stone_moss', 'brick_dark', 'stone_blood', 'banner_red'], floor: ['floor_flagstone', 'floor_flagstone', 'floor_dirt', 'floor_flagstone'], ceil: ['ceil_stone', 'ceil_rock'],
     door: 'door_wood', liquid: 'water', decor: ['torch', 'torch', 'brazier', 'bones', 'cage', 'skull_pole', 'barrel', 'pillar', 'blood_pool'],
     fog: [0.05, 0.04, 0.035], fogDensity: 0.085, ambient: [0.085, 0.075, 0.07], sky: null,
   },
