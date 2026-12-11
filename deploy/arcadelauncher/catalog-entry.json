@@ -1,0 +1,94 @@
+{
+  "id": "wolf-van-doomstein",
+  "title": "Wolf van Doomstein",
+  "tagline": "Forty floors of fire and fury",
+  "description": "A fast retro first person shooter in the browser: forty floors of demons, secrets and bosses up to the megaboss on floor 40, with six difficulties from Super Easy to Insane, music and gamepad support.",
+  "genre": "FPS",
+  "color": "#ff3b1f",
+  "cover": "wolf-van-doomstein.jpg",
+  "players": "1",
+  "tags": [
+    "3D FPS",
+    "40 levels",
+    "bosses",
+    "6 difficulties",
+    "gamepad"
+  ],
+  "command": "wolfvandoomstein",
+  "args": [
+    "-listen",
+    "{address}",
+    "-port",
+    "{port}",
+    "-data-dir",
+    "{data}",
+    "-trusted-proxies",
+    "127.0.0.1/32,::1/128"
+  ],
+  "healthPath": "/healthz",
+  "nativeGamepad": true,
+  "highScores": {
+    "paths": [
+      "/api/scores?difficulty=all"
+    ],
+    "list": "scores",
+    "name": "name",
+    "score": "score",
+    "date": "date",
+    "detail": "difficulty",
+    "submitPath": "/api/scores"
+  },
+  "controls": [
+    {
+      "keys": "W A S D / ↑ ↓",
+      "action": "Move, strafe"
+    },
+    {
+      "keys": "Mouse / ← →",
+      "action": "Turn"
+    },
+    {
+      "keys": "Click / Ctrl",
+      "action": "Fire"
+    },
+    {
+      "keys": "Space",
+      "action": "Use, open doors"
+    },
+    {
+      "keys": "1-8 / Wheel",
+      "action": "Select weapon"
+    },
+    {
+      "keys": "Shift",
+      "action": "Run"
+    },
+    {
+      "keys": "Esc / P",
+      "action": "Pause"
+    },
+    {
+      "keys": "M",
+      "action": "Map"
+    }
+  ],
+  "keys": {
+    "up": "KeyW",
+    "down": "KeyS",
+    "left": "ArrowLeft",
+    "right": "ArrowRight",
+    "a": "ControlLeft",
+    "b": "Space",
+    "x": "KeyQ",
+    "y": "KeyE",
+    "start": "KeyP",
+    "select": "Escape"
+  },
+  "source": {
+    "repo": "https://github.com/rom/Wolf-van-doomstein",
+    "build": "make build",
+    "install": [
+      "bin/wolfvandoomstein:wolfvandoomstein"
+    ]
+  }
+}

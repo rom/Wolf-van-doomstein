@@ -1,0 +1,33 @@
+## <summary>Wolf van Doomstein browser FPS game server.</summary>
+
+########################################
+## <summary>
+##	Read the Wolf van Doomstein configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`wolfvandoomstein_read_config',`
+	gen_require(`
+		type wolfvandoomstein_etc_t;
+	')
+	read_files_pattern($1, wolfvandoomstein_etc_t, wolfvandoomstein_etc_t)
+')
+
+########################################
+## <summary>
+##	Write ACME http-01 challenge files into the webroot the server
+##	publishes (for certbot and similar clients).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`wolfvandoomstein_manage_acme',`
+	gen_require(`
+		type wolfvandoomstein_acme_t;
+	')
+	manage_files_pattern($1, wolfvandoomstein_acme_t, wolfvandoomstein_acme_t)
+	manage_dirs_pattern($1, wolfvandoomstein_acme_t, wolfvandoomstein_acme_t)
+')

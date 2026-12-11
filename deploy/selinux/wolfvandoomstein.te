@@ -1,0 +1,98 @@
+# SELinux policy module for the Wolf van Doomstein game server.
+# Build and install: deploy/selinux/build.sh   (needs selinux-policy-devel)
+#
+# Domain wolfvandoomstein_t, entered from init (systemd) when it executes
+# /usr/local/bin/wolfvandoomstein (wolfvandoomstein_exec_t). The server may:
+#   * bind its TCP ports (wolfvandoomstein_port_t, plus http_port_t for 80/443)
+#   * read its configuration (/etc/wolfvandoomstein) and TLS files
+#   * manage its state (/var/lib/wolfvandoomstein: scores.json)
+#   * read an ACME webroot labelled wolfvandoomstein_acme_t
+# It may not execute anything, connect anywhere or read other services' data.
+policy_module(wolfvandoomstein, 1.0.0)
+
+########################################
+# Declarations
+########################################
+
+type wolfvandoomstein_t;
+type wolfvandoomstein_exec_t;
+init_daemon_domain(wolfvandoomstein_t, wolfvandoomstein_exec_t)
+
+type wolfvandoomstein_etc_t;
+files_config_file(wolfvandoomstein_etc_t)
+
+type wolfvandoomstein_cert_t;
+files_type(wolfvandoomstein_cert_t)
+
+type wolfvandoomstein_var_lib_t;
+files_type(wolfvandoomstein_var_lib_t)
+
+type wolfvandoomstein_acme_t;
+files_type(wolfvandoomstein_acme_t)
+
+# the game port (default 8080) and the optional redirect port:
+#   semanage port -a -t wolfvandoomstein_port_t -p tcp 8080
+type wolfvandoomstein_port_t;
+corenet_port(wolfvandoomstein_port_t)
+
+type wolfvandoomstein_unit_file_t;
+systemd_unit_file(wolfvandoomstein_unit_file_t)
+
+########################################
+# Local policy
+########################################
+
+# The built-in sandbox: no_new_privs, Landlock, seccomp, capability drop,
+# privilege drop when started as root with -user.
+allow wolfvandoomstein_t self:process { signal_perms setrlimit setcap getcap getsched };
+allow wolfvandoomstein_t self:capability { net_bind_service setpcap setuid setgid chown fowner };
+dontaudit wolfvandoomstein_t self:capability { dac_override dac_read_search sys_admin sys_resource };
+allow wolfvandoomstein_t self:fifo_file rw_fifo_file_perms;
+allow wolfvandoomstein_t self:unix_dgram_socket create_socket_perms;
+
+# network: listen only
+allow wolfvandoomstein_t self:tcp_socket create_stream_socket_perms;
+corenet_tcp_bind_generic_node(wolfvandoomstein_t)
+allow wolfvandoomstein_t wolfvandoomstein_port_t:tcp_socket name_bind;
+corenet_tcp_bind_http_port(wolfvandoomstein_t)
+corenet_tcp_bind_http_cache_port(wolfvandoomstein_t)
+corenet_sendrecv_all_client_packets(wolfvandoomstein_t)
+
+# configuration, certificates, ACME challenges: read only
+read_files_pattern(wolfvandoomstein_t, wolfvandoomstein_etc_t, wolfvandoomstein_etc_t)
+list_dirs_pattern(wolfvandoomstein_t, wolfvandoomstein_etc_t, wolfvandoomstein_etc_t)
+read_files_pattern(wolfvandoomstein_t, wolfvandoomstein_cert_t, wolfvandoomstein_cert_t)
+read_lnk_files_pattern(wolfvandoomstein_t, wolfvandoomstein_cert_t, wolfvandoomstein_cert_t)
+list_dirs_pattern(wolfvandoomstein_t, wolfvandoomstein_cert_t, wolfvandoomstein_cert_t)
+read_files_pattern(wolfvandoomstein_t, wolfvandoomstein_acme_t, wolfvandoomstein_acme_t)
+list_dirs_pattern(wolfvandoomstein_t, wolfvandoomstein_acme_t, wolfvandoomstein_acme_t)
+
+# state: scores.json (temporary file + rename)
+manage_files_pattern(wolfvandoomstein_t, wolfvandoomstein_var_lib_t, wolfvandoomstein_var_lib_t)
+manage_dirs_pattern(wolfvandoomstein_t, wolfvandoomstein_var_lib_t, wolfvandoomstein_var_lib_t)
+files_var_lib_filetrans(wolfvandoomstein_t, wolfvandoomstein_var_lib_t, { dir file })
+files_search_var_lib(wolfvandoomstein_t)
+
+# its own binary (Go runtime reads /proc/self/exe and maps itself)
+allow wolfvandoomstein_t wolfvandoomstein_exec_t:file { map read open getattr execute };
+
+kernel_read_system_state(wolfvandoomstein_t)
+kernel_read_kernel_sysctls(wolfvandoomstein_t)
+kernel_read_net_sysctls(wolfvandoomstein_t)
+dev_read_urand(wolfvandoomstein_t)
+dev_read_rand(wolfvandoomstein_t)
+dev_rw_null(wolfvandoomstein_t)
+dev_read_sysfs(wolfvandoomstein_t)
+files_read_etc_files(wolfvandoomstein_t)
+miscfiles_read_localization(wolfvandoomstein_t)
+fs_getattr_all_fs(wolfvandoomstein_t)
+auth_read_passwd(wolfvandoomstein_t)
+logging_send_syslog_msg(wolfvandoomstein_t)
+
+# certificates labelled cert_t, e.g. /etc/letsencrypt used in place
+optional_policy(`
+	miscfiles_read_generic_certs(wolfvandoomstein_t)
+')
+
+# Deliberately absent: execute_no_trans on anything (the server never runs
+# programs) and name_connect (it never opens outgoing connections).

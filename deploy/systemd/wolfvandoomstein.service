@@ -1,0 +1,104 @@
+# systemd unit for the Wolf van Doomstein game server.
+# Install: scripts/install.sh   Exposure report: systemd-analyze security wolfvandoomstein.service
+#
+# Defense in depth: systemd confines the service from the outside, and the
+# server confines itself again from the inside (Landlock, seccomp,
+# no_new_privs, capability drop; see -h, "Sandbox and privileges").
+[Unit]
+Description=Wolf van Doomstein game server (browser FPS)
+Documentation=https://github.com/rom/Wolf-van-doomstein
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/local/bin/wolfvandoomstein -config /etc/wolfvandoomstein/config.json -check-config
+ExecStart=/usr/local/bin/wolfvandoomstein -config /etc/wolfvandoomstein/config.json
+# SIGHUP re-reads the TLS certificate and key without dropping connections.
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=20s
+
+# --- identity -------------------------------------------------------------
+# A dedicated system user (created by scripts/install.sh). Alternatively use
+# DynamicUser=yes and remove User=/Group= (the state then lives in
+# /var/lib/private/wolfvandoomstein, which the SELinux/AppArmor policies cover).
+User=wolfvandoomstein
+Group=wolfvandoomstein
+StateDirectory=wolfvandoomstein
+StateDirectoryMode=0700
+ConfigurationDirectory=wolfvandoomstein
+ConfigurationDirectoryMode=0750
+UMask=0077
+
+# --- capabilities ---------------------------------------------------------
+# Only needed to listen on a port below 1024 (80/443) directly: the server
+# drops the capability right after binding. For ports >= 1024 (the default
+# 8080) set both lines to empty values for the tightest confinement:
+#   CapabilityBoundingSet=
+#   AmbientCapabilities=
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+SecureBits=noroot-locked
+
+# --- file system ----------------------------------------------------------
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectProc=invisible
+ProcSubset=pid
+ReadWritePaths=/var/lib/wolfvandoomstein
+ReadOnlyPaths=-/etc/wolfvandoomstein
+InaccessiblePaths=-/root -/boot -/media -/mnt -/srv -/opt
+# Nothing but the server binary may be executed.
+NoExecPaths=/
+ExecPaths=/usr/local/bin/wolfvandoomstein
+
+# --- kernel ---------------------------------------------------------------
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+KeyringMode=private
+PrivateIPC=yes
+
+# --- namespaces / network -------------------------------------------------
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Only the configured ports may be bound. Adapt when changing "port" or
+# "httpRedirectPort" (see wolfvandoomstein-port443.conf.example).
+SocketBindDeny=any
+SocketBindAllow=tcp:8080
+# Optional: restrict who may connect (players' networks), e.g.
+#   IPAddressDeny=any
+#   IPAddressAllow=localhost 192.168.0.0/16
+
+# --- system calls ---------------------------------------------------------
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @cpu-emulation @obsolete @raw-io @reboot @swap @module @clock
+# re-allow what the built-in sandbox uses to confine itself further
+SystemCallFilter=prctl capset seccomp landlock_create_ruleset landlock_add_rule landlock_restrict_self
+SystemCallErrorNumber=EPERM
+
+# --- resources ------------------------------------------------------------
+LimitNOFILE=8192
+LimitCORE=0
+TasksMax=256
+MemoryHigh=384M
+MemoryMax=512M
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target
