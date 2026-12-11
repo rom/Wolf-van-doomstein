@@ -180,7 +180,8 @@ table.scores td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .hud-stats { display: none; }
   #minimap { width: calc(var(--h) * 15); height: calc(var(--h) * 15); }
   body.touch .hud-bottom { bottom: calc(var(--h) * 1 + var(--safe-b)); }
-  body.touch .weapon, body.touch .char { display: none; }
+  body.touch .char, body.touch .weapon .slots, body.touch .weapon .wname { display: none; }
+  body.touch .weapon { margin-left: 0; min-width: 0; text-align: left; align-self: flex-end; }
   body.touch .keys { margin-left: auto; flex-direction: row; }
 }
 @media (orientation: portrait) {
@@ -203,8 +204,12 @@ table.scores td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tbtn.run { width: calc(var(--u) * 8); height: calc(var(--u) * 8); right: calc(var(--u) * 19 + var(--safe-r)); bottom: calc(var(--u) * 17 + var(--safe-b)); }
 .tbtn.prev, .tbtn.next { width: calc(var(--u) * 7); height: calc(var(--u) * 7); bottom: calc(var(--u) * 25 + var(--safe-b)); }
 .tbtn.prev { right: calc(var(--u) * 12 + var(--safe-r)); } .tbtn.next { right: calc(var(--u) * 4 + var(--safe-r)); }
-.tbtn.map, .tbtn.pause { width: calc(var(--u) * 7); height: calc(var(--u) * 7); top: calc(var(--u) * 23 + var(--safe-t)); font-size: calc(var(--u) * 1.5); }
-.tbtn.map { right: calc(var(--u) * 12 + var(--safe-r)); } .tbtn.pause { right: calc(var(--u) * 4 + var(--safe-r)); }
+.tbtn.map, .tbtn.pause { width: calc(var(--u) * 6.5); height: calc(var(--u) * 6.5); top: calc(var(--u) * 2 + var(--safe-t)); font-size: calc(var(--u) * 1.4); }
+/* sit to the left of the minimap so they never collide with the weapon buttons on short screens */
+.tbtn.map { right: calc(var(--u) * 27 * var(--hud-scale) + var(--safe-r)); } .tbtn.pause { right: calc(var(--u) * 19 * var(--hud-scale) + var(--safe-r)); }
+@media (min-width: 901px) and (min-height: 521px) {
+  .tbtn.map { right: calc(var(--u) * 31 * var(--hud-scale) + var(--safe-r)); } .tbtn.pause { right: calc(var(--u) * 23 * var(--hud-scale) + var(--safe-r)); }
+}
 
 /* 4K / TV: larger focus rings and spacing */
 @media (min-width: 2500px) { .btn { border-width: 2px; } }
