@@ -140,6 +140,7 @@ export class HUD {
   drawMinimap(game) {
     const c = this.el.minimap, g = this.minimap;
     const size = Math.round(c.clientWidth * Math.min(2, window.devicePixelRatio || 1));
+    if (size < 8) return; // hidden or collapsed HUD
     if (c.width !== size) { c.width = size; c.height = size; }
     g.clearRect(0, 0, size, size);
     g.save();
