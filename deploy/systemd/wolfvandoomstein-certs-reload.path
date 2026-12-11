@@ -1,0 +1,14 @@
+# Reloads Wolf van Doomstein when its TLS certificate changes (e.g. after a
+# Let's Encrypt renewal). The server also notices changed files by itself
+# within seconds; this unit makes the reload immediate.
+# Enable with: systemctl enable --now wolfvandoomstein-certs-reload.path
+[Unit]
+Description=Watch the Wolf van Doomstein TLS certificate for changes
+
+[Path]
+PathChanged=/etc/wolfvandoomstein/tls/fullchain.pem
+PathChanged=/etc/wolfvandoomstein/tls/privkey.pem
+Unit=wolfvandoomstein-certs-reload.service
+
+[Install]
+WantedBy=multi-user.target

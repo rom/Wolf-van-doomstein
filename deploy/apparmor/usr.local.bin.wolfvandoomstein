@@ -1,0 +1,61 @@
+# AppArmor profile for the Wolf van Doomstein game server
+# (Debian, Ubuntu, SUSE).
+# Install:  sudo cp deploy/apparmor/usr.local.bin.wolfvandoomstein /etc/apparmor.d/
+#           sudo apparmor_parser -r /etc/apparmor.d/usr.local.bin.wolfvandoomstein
+# Debug:    sudo aa-complain wolfvandoomstein ; journalctl -k | grep apparmor
+abi <abi/3.0>,
+include <tunables/global>
+
+profile wolfvandoomstein /usr/local/bin/wolfvandoomstein flags=(enforce) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+
+  # binding ports < 1024 before the capability drop; privilege drop when
+  # started as root with -user; the built-in sandbox
+  capability net_bind_service,
+  capability setpcap,
+  capability setuid,
+  capability setgid,
+  capability chown,
+  capability fowner,
+
+  network inet stream,
+  network inet6 stream,
+  network unix dgram,
+  signal (receive) peer=unconfined,
+  signal (send, receive) peer=wolfvandoomstein,
+
+  /usr/local/bin/wolfvandoomstein mr,
+
+  # configuration and certificates (read only)
+  /etc/wolfvandoomstein/ r,
+  /etc/wolfvandoomstein/** r,
+  /etc/letsencrypt/live/** r,
+  /etc/letsencrypt/archive/** r,
+  /var/lib/wolfvandoomstein-acme/ r,
+  /var/lib/wolfvandoomstein-acme/** r,
+
+  # state (scores.json, written via a temporary file and rename)
+  owner /var/lib/wolfvandoomstein/ rw,
+  owner /var/lib/wolfvandoomstein/** rwk,
+  owner /var/lib/private/wolfvandoomstein/ rw,
+  owner /var/lib/private/wolfvandoomstein/** rwk,
+
+  # optional client served from disk (-static-dir)
+  /usr/local/share/wolfvandoomstein/ r,
+  /usr/local/share/wolfvandoomstein/** r,
+
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  /dev/null rw,
+  /dev/urandom r,
+  /proc/sys/net/core/somaxconn r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  owner @{PROC}/@{pid}/** r,
+
+  deny /** x,
+  deny ptrace,
+  deny mount,
+  deny /proc/sys/kernel/** w,
+  deny @{HOME}/** rwx,
+}

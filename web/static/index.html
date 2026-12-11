@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="classic">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0605">
+<meta name="description" content="Wolf van Doomstein — a first-person shooter through forty dungeons, manors, bases and hells.">
+<title>Wolf van Doomstein</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div id="hud" class="hidden" aria-live="off">
+  <div class="hud-top">
+    <div class="hud-level"><span id="h-level">E1</span><span id="h-levelname"></span></div>
+    <div class="hud-score"><span class="lbl">Score</span><span id="h-score">0</span></div>
+    <div class="hud-stats"><span id="h-kills"></span><span id="h-secrets"></span><span id="h-time"></span></div>
+  </div>
+  <div id="bossbar" class="hidden"><div class="bossname" id="bossname"></div><div class="bosshp"><div id="bosshp"></div></div></div>
+  <div id="messages"></div>
+  <canvas id="minimap" width="200" height="200"></canvas>
+  <div id="powerups"></div>
+  <div id="fps" class="hidden"></div>
+  <div class="hud-bottom">
+    <div class="panel vitals">
+      <div class="vital health"><i class="ico" data-icon="health"></i><b id="h-health">100</b><div class="bar"><div id="h-healthbar"></div></div></div>
+      <div class="vital armor"><i class="ico" data-icon="armor"></i><b id="h-armor">0</b><div class="bar"><div id="h-armorbar"></div></div></div>
+      <div class="vital stamina"><i class="ico" data-icon="stamina"></i><div class="bar thin"><div id="h-stambar"></div></div></div>
+    </div>
+    <div class="panel char">
+      <div class="rank" id="h-rank">Recruit</div>
+      <div class="chips"><span title="Experience"><i class="ico" data-icon="xp"></i><b id="h-xp">0</b></span><span title="Strength"><i class="ico" data-icon="strength"></i><b id="h-str">10</b></span><span title="Stamina"><i class="ico" data-icon="stamina"></i><b id="h-sta">10</b></span></div>
+      <div class="lives" id="h-lives"></div>
+    </div>
+    <div class="panel weapon">
+      <div class="wname" id="h-wname">Pistol</div>
+      <div class="ammo"><b id="h-ammo">50</b><span id="h-ammotype"></span></div>
+      <div class="slots" id="h-slots"></div>
+    </div>
+    <div class="panel ammo-table" id="h-ammotable"></div>
+    <div class="panel keys" id="h-keys"></div>
+  </div>
+</div>
+
+<div id="touch" class="hidden">
+  <div class="zone-move"></div>
+  <div class="zone-look"></div>
+  <div class="stick"><div class="knob"></div></div>
+  <button class="tbtn fire" data-act="fire" aria-label="Fire">FIRE</button>
+  <button class="tbtn use" data-act="use" aria-label="Use">USE</button>
+  <button class="tbtn run" data-act="run" aria-label="Run">RUN</button>
+  <button class="tbtn prev" data-act="prev" aria-label="Previous weapon">◀</button>
+  <button class="tbtn next" data-act="next" aria-label="Next weapon">▶</button>
+  <button class="tbtn map" data-act="map" aria-label="Map">MAP</button>
+  <button class="tbtn pause" data-act="pause" aria-label="Pause">❚❚</button>
+</div>
+
+<div id="screens"></div>
+
+<div id="loading">
+  <div class="logo small"><span class="w1">WOLF</span><span class="w2">van</span><span class="w3">DOOMSTEIN</span></div>
+  <div class="loadbar"><div id="loadfill"></div></div>
+  <div id="loadtext">Sharpening knives…</div>
+</div>
+<noscript><div class="fatal">Wolf van Doomstein needs JavaScript and WebGL 2.</div></noscript>
+</body>
+</html>

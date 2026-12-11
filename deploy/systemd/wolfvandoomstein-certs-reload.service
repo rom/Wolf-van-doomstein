@@ -1,0 +1,6 @@
+[Unit]
+Description=Reload the Wolf van Doomstein TLS certificate (SIGHUP)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl reload wolfvandoomstein.service

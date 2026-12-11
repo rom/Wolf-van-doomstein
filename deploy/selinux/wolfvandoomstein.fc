@@ -1,0 +1,8 @@
+/usr/local/bin/wolfvandoomstein                    --  gen_context(system_u:object_r:wolfvandoomstein_exec_t,s0)
+/etc/wolfvandoomstein(/.*)?                            gen_context(system_u:object_r:wolfvandoomstein_etc_t,s0)
+/etc/wolfvandoomstein/tls(/.*)?                        gen_context(system_u:object_r:wolfvandoomstein_cert_t,s0)
+/var/lib/wolfvandoomstein(/.*)?                        gen_context(system_u:object_r:wolfvandoomstein_var_lib_t,s0)
+/var/lib/private/wolfvandoomstein(/.*)?                gen_context(system_u:object_r:wolfvandoomstein_var_lib_t,s0)
+/var/lib/wolfvandoomstein-acme(/.*)?                   gen_context(system_u:object_r:wolfvandoomstein_acme_t,s0)
+/usr/lib/systemd/system/wolfvandoomstein.*         --  gen_context(system_u:object_r:wolfvandoomstein_unit_file_t,s0)
+/etc/systemd/system/wolfvandoomstein.*             --  gen_context(system_u:object_r:wolfvandoomstein_unit_file_t,s0)
