@@ -1,6 +1,7 @@
 // Input: keyboard (rebindable), mouse with pointer lock, gamepads and
 // on-screen touch controls, merged into one per-frame command.
 'use strict';
+import { t } from './i18n.js';
 import { clamp } from './util.js';
 
 export class Input {
@@ -43,7 +44,7 @@ export class Input {
       e.preventDefault();
     });
     window.addEventListener('mousedown', (e) => {
-      if (this.capture && e.target !== this.canvas) { e.preventDefault(); const cb = this.capture; this.capture = null; cb(mouseKey(e.button)); }
+      if (this.capture && e.target !== this.canvas && !e.target.closest('#lang-flags')) { e.preventDefault(); const cb = this.capture; this.capture = null; cb(mouseKey(e.button)); }
     }, true);
     window.addEventListener('mouseup', (e) => this.down.delete(mouseKey(e.button)));
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -228,7 +229,7 @@ export class Input {
 
 export function keyLabel(code) {
   if (!code) return '—';
-  const map = { Mouse0: 'Left mouse', Mouse1: 'Middle mouse', Mouse2: 'Right mouse', Mouse3: 'Mouse 4', Mouse4: 'Mouse 5', WheelUp: 'Wheel up', WheelDown: 'Wheel down', Space: 'Space', Escape: 'Esc', ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift', AltLeft: 'L-Alt', AltRight: 'R-Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', BracketLeft: '[', BracketRight: ']', Enter: 'Enter', Tab: 'Tab', Backquote: '`' };
+  const map = { Mouse0: t('Left mouse'), Mouse1: t('Middle mouse'), Mouse2: t('Right mouse'), Mouse3: t('Mouse 4'), Mouse4: t('Mouse 5'), WheelUp: t('Wheel up'), WheelDown: t('Wheel down'), Space: t('Space'), Escape: 'Esc', ControlLeft: t('L-Ctrl'), ControlRight: t('R-Ctrl'), ShiftLeft: t('L-Shift'), ShiftRight: t('R-Shift'), AltLeft: t('L-Alt'), AltRight: t('R-Alt'), ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', BracketLeft: '[', BracketRight: ']', Enter: 'Enter', Tab: 'Tab', Backquote: '`' };
   if (map[code]) return map[code];
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);

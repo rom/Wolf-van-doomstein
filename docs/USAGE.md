@@ -93,6 +93,9 @@ TV remote's arrow keys.
   custom accent colour, HUD size and opacity, crosshair style and colour,
   minimap.
 
+The language (English or Swedish) follows the browser until you pick a flag
+in the top right corner of a menu.
+
 Settings, the saved run and an offline copy of your scores are kept in the
 browser's local storage.
 

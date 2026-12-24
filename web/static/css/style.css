@@ -113,7 +113,7 @@ table.scores td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .helpgrid h3 { font-family: var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 .4em; }
 .helpgrid kbd { display: inline-block; min-width: 1.6em; padding: .05em .45em; border: 1px solid rgba(255,255,255,.3); border-bottom-width: 3px; border-radius: .3em; background: rgba(0,0,0,.5); font-family: var(--sans); font-size: .9em; color: var(--accent2); }
 .levelgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 15), 1fr)); gap: calc(var(--u) * .8); }
-.levelgrid .btn { font-size: calc(var(--u) * 1.7); padding: calc(var(--u) * .9); }
+.levelgrid .btn { font-size: calc(var(--u) * 1.7); padding: calc(var(--u) * .9); hyphens: auto; overflow-wrap: anywhere; }
 .levelgrid .btn .sub { font-size: .65em; }
 
 /* ---------------------------------------------------------------- HUD */
@@ -125,6 +125,7 @@ table.scores td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .hud-score .lbl { font-size: .45em; color: var(--muted); margin-right: .5em; text-transform: uppercase; }
 .hud-stats { font-family: var(--sans); font-weight: 600; font-size: calc(var(--h) * 1.35); color: var(--muted); display: flex; gap: 1.2em; }
 #minimap { position: absolute; top: calc(var(--h) * 1.2 + var(--safe-t)); right: calc(var(--h) * 1.5 + var(--safe-r)); width: calc(var(--h) * 19); height: calc(var(--h) * 19); border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); box-shadow: 0 0 1.5em rgba(0,0,0,.7), inset 0 0 2em rgba(0,0,0,.8); background: rgba(0,0,0,.35); }
+body.menu-open #minimap { visibility: hidden; } /* the language flags are there */
 #bossbar { position: absolute; top: calc(var(--h) * 1.6 + var(--safe-t)); left: 50%; transform: translateX(-50%); width: min(56vw, calc(var(--h) * 70)); text-align: center; }
 .bossname { font-size: calc(var(--h) * 2.2); color: var(--accent2); text-transform: uppercase; letter-spacing: .15em; text-shadow: 0 0 .5em var(--accent), 0 2px 3px #000; }
 .bosshp { height: calc(var(--h) * 1.4); border: 1px solid var(--accent); background: rgba(0,0,0,.6); border-radius: 999px; overflow: hidden; margin-top: .3em; box-shadow: 0 0 1em color-mix(in srgb, var(--accent) 50%, transparent); }

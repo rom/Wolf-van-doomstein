@@ -3,6 +3,7 @@
 // renderer. Falls back to simple placeholders if a generator fails.
 'use strict';
 import { makeCanvas } from './util.js';
+import { lang, t } from './i18n.js';
 import { DECOR, MONSTERS, ITEMS, WEAPONS } from './data.js';
 
 let T = null, M = null, O = null;
@@ -56,7 +57,7 @@ export class Assets {
   }
 
   material(id, size) {
-    const key = `${id}@${size}`;
+    const key = `${id}@${size}` + (/^(door_exit|switch_)/.test(id) ? lang() : ''); // these have words on them
     if (!this.matCache.has(key)) {
       let m = null;
       try { m = T && T.makeMaterial(id, size); } catch (e) { console.error('material', id, e); }
@@ -139,7 +140,7 @@ export class Assets {
     const q = quality.spriteQuality;
     const steps = [];
     const materials = [];
-    L.materials.forEach((id, i) => steps.push(['Carving ' + id.replace(/_/g, ' '), () => { materials[i] = this.material(id, matSize); }]));
+    L.materials.forEach((id, i) => steps.push([t('Carving {name}', { name: t(id.replace(/_/g, ' ')) }), () => { materials[i] = this.material(id, matSize); }]));
     const frames = extras();
     const add = (prefix, list) => { list.forEach((f, i) => frames.set(`${prefix}:${i}`, f)); this.anim[prefix] = list.length; };
     const monsters = new Set(L.things.filter((t) => t.type === 'monster').map((t) => t.kind));
@@ -147,19 +148,19 @@ export class Assets {
     if ([...monsters].some((m) => m === 'boss_queen')) monsters.add('spider');
     if ([...monsters].some((m) => m === 'boss_lich')) monsters.add('skeleton');
     for (const m of monsters) {
-      steps.push([`Summoning ${MONSTERS[m] ? MONSTERS[m].name : m}`, () => {
+      steps.push([t('Summoning {name}', { name: MONSTERS[m] ? t(MONSTERS[m].name) : m }), () => {
         const fr = this.monster(m, MONSTERS[m] && MONSTERS[m].boss ? Math.min(1, q * 1.0) : q);
         for (const a of MONSTER_ANIMS) add(`m:${m}:${a}`, fr[a]);
       }]);
     }
-    steps.push(['Forging items', () => {
+    steps.push([t('Forging items'), () => {
       for (const id of Object.keys(ITEMS)) add(`i:${id}`, this.obj('i', id, q));
       for (const w of WEAPONS) if (w.id !== 'knife') add(`i:w_${w.id}`, this.obj('i', `w_${w.id}`, q));
     }]);
     const decor = new Set(L.things.filter((t) => t.type === 'decor').map((t) => t.kind));
     if (decor.has('barrel')) decor.add('barrel_burst');
-    steps.push(['Furnishing', () => { for (const d of decor) add(`d:${d}`, this.obj('d', d, q)); }]);
-    steps.push(['Loading projectiles', () => {
+    steps.push([t('Furnishing'), () => { for (const d of decor) add(`d:${d}`, this.obj('d', d, q)); }]);
+    steps.push([t('Loading projectiles'), () => {
       for (const p of ['fireball', 'plasma', 'rocket', 'acid', 'shadow_orb', 'lightning_bolt', 'cannon_ball', 'boss_fire', 'bullet_tracer']) add(`p:${p}`, this.obj('p', p, q));
       for (const e of ['explosion', 'big_explosion', 'blood', 'ichor_green', 'sparks', 'smoke', 'teleport', 'xp_burst', 'muzzle_smoke', 'plasma_splash', 'magic_burst']) add(`e:${e}`, this.obj('e', e, q));
     }]);
@@ -168,7 +169,7 @@ export class Assets {
       await yieldUI();
       steps[k][1]();
     }
-    progress(1, 'Lighting the torches');
+    progress(1, t('Lighting the torches'));
     await yieldUI();
     // keep caches from growing without bound on small devices
     if (q < 1) for (const key of [...this.monCache.keys()]) if (!monsters.has(key.split('@')[0])) this.monCache.delete(key);
