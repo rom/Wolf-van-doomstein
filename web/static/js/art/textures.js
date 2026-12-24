@@ -14,6 +14,7 @@
 // stamps/strokes are drawn with wrap-around). Generation is deterministic (seeded from the id).
 // Results are cached per (id, size). Size is rounded to a power of two (128 / 256 / 512 ...).
 
+import { t } from '../i18n.js';
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
 const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -1082,7 +1083,7 @@ MAT.door_exit = (C, F) => {
   // sign box
   panel(C, 0.18, 0.08, 0.82, 0.27, { h: 0.8, col: [0.08, 0.08, 0.085], groove: true, bevel: 0.01, edge: 0.08, spec: 0.5, rough: 0.4 });
   panel(C, 0.21, 0.105, 0.79, 0.245, { h: 0.66, col: [0.03, 0.01, 0.01], bevel: 0.006, spec: 0.95, rough: 0.06 });
-  const txt = drawMask(S, (x) => { x.font = `bold ${Math.round(0.115 * S)}px "Arial Black", Impact, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('EXIT', 0.5 * S, 0.178 * S); });
+  const txt = drawMask(S, (x) => { x.font = `bold ${Math.round(0.115 * S)}px "Arial Black", Impact, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('EXIT'), 0.5 * S, 0.178 * S); });
   const halo = blur(txt, S, 4 * P, 2), ec = [1, 0.18, 0.06];
   for (let i = 0; i < C.N; i++) {
     const x = i % S, y = (i / S) | 0; if (x < 0.21 * S || x > 0.79 * S || y < 0.105 * S || y > 0.245 * S) continue;
@@ -1130,7 +1131,7 @@ function switchWall(C, F, on) {
     if (kn[i] > 0) { const t = kn[i]; C.h[i] = Math.max(C.h[i], 0.85 + t * 0.15); const k = c01(t * 4); C.r[i] = lerp(C.r[i], on ? 0.08 : 0.5, k); C.g[i] = lerp(C.g[i], on ? 0.35 : 0.06, k); C.b[i] = lerp(C.b[i], on ? 0.1 : 0.04, k); C.spec[i] = 0.7; C.rough[i] = 0.25; }
   }
   // labels
-  const lab = drawMask(S, (x) => { x.font = `bold ${Math.round(0.045 * S)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('OFF', 0.6 * S, 0.37 * S); x.fillText('ON', 0.6 * S + 0.005 * S, 0.72 * S); });
+  const lab = drawMask(S, (x) => { x.font = `bold ${Math.round(0.045 * S)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('OFF'), 0.6 * S, 0.37 * S); x.fillText(t('ON'), 0.6 * S + 0.005 * S, 0.72 * S); });
   for (let i = 0; i < C.N; i++) if (lab[i] > 0.05) { const t = lab[i]; C.r[i] = lerp(C.r[i], 0.75, t); C.g[i] = lerp(C.g[i], 0.75, t); C.b[i] = lerp(C.b[i], 0.7, t); }
   const lc = on ? [0.2, 1, 0.25] : [1, 0.1, 0.06];
   lamp(C, 0.5, 0.245, 0.035, lc, 1);

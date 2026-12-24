@@ -10,25 +10,30 @@ import { Settings, store, isTouchDevice, autoQuality } from './settings.js';
 import { HUD, Screens, applyTheme, titleHtml, difficultyHtml, pauseHtml, levelSelectHtml, scoresHtml, helpHtml, settingsHtml, intermissionHtml, gameOverHtml, STORY } from './ui.js';
 import { WEAPON_LEVEL, AMMO_MAX, difficulty, LEVELS, DIFFICULTIES } from './data.js';
 import { clamp, wrapAngle } from './util.js';
+import { t, locale, onLang, pickLang, setLang } from './i18n.js';
+import { mountFlags } from './flags.js';
 
 const framed = (() => { try { return window.parent && window.parent !== window; } catch { return true; } })();
 
 class App {
   async boot() {
+    setLang(pickLang(new Settings({}).get('lang'))); // before any text is shown
     this.loadEl = document.getElementById('loading');
-    this.progress(0.02, 'Waking the dead…');
+    this.progress(0.02, t('Waking the dead…'));
     this.server = await fetch('api/config', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
     this.server = { title: 'Wolf van Doomstein', version: 'dev', maxNameLength: 16, highscores: true, startLevel: 1, unlockAllLevels: false, ...this.server };
     this.settings = new Settings(this.server);
     applyTheme(this.settings);
+    mountFlags((code) => this.settings.set('lang', code));
+    onLang(() => this.relabel());
     const canvas = document.getElementById('view');
     try {
       this.renderer = new Renderer(canvas);
     } catch (e) {
-      this.fatal(`Your browser or device cannot run WebGL 2, which Wolf van Doomstein needs. (${e.message})`);
+      this.fatal(t('Your browser or device cannot run WebGL 2, which Wolf van Doomstein needs. ({error})', { error: e.message }));
       return;
     }
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.fatal('The graphics device was lost. Please reload the page.'); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.fatal(t('The graphics device was lost. Please reload the page.')); });
     this.applyVideo();
     this.input = new Input(this.settings, canvas, document.getElementById('touch'));
     this.input.onTouchDetected = () => this.updateTouch();
@@ -41,7 +46,7 @@ class App {
     this.applyAudio();
     this.screens = new Screens(this.input, this.audio);
     this.assets = new Assets();
-    this.progress(0.1, 'Forging weapons…');
+    this.progress(0.1, t('Forging weapons…'));
     await loadArtModules();
     this.hud.setIcons(this.assets.icons());
     this.settings.onChange((k) => this.onSetting(k));
@@ -61,10 +66,17 @@ class App {
     this.fpsAvg = 60;
     this.frameAvg = 16;
     this.dynScale = 1;
-    requestAnimationFrame((t) => this.loop(t));
+    requestAnimationFrame((now) => this.loop(now));
     await this.startAttract();
     this.hideLoading();
     this.showTitle();
+  }
+
+  /** After a language change: write the open screens and the HUD again. */
+  relabel() {
+    if (this.input) this.input.capture = null;
+    this.screens?.redraw();
+    if (this.hud) { this.hud.cache = {}; if (this.game) this.hud.update(this.game, this.fpsAvg); }
   }
 
   fatal(msg) {
@@ -139,11 +151,11 @@ class App {
 
   makeGame(L, run, demo = false) {
     const hooks = demo ? {} : {
-      message: (t, k) => this.hud.message(t, k),
+      message: (text, k) => this.hud.message(text, k),
       weapon: (id) => this.setWeaponFrames(id),
       complete: (s) => this.onComplete(s),
       death: () => this.onDeath(),
-      bossAwake: (m) => { this.hud.message(`${m.def.name} awakens!`, 'boss'); },
+      bossAwake: (m) => { this.hud.message(t('{name} awakens!', { name: t(m.def.name) }), 'boss'); },
       bossDead: () => {},
       xp: () => {},
     };
@@ -160,8 +172,8 @@ class App {
   // attract mode: a demo camera wandering through a level behind the title
   async startAttract() {
     const n = [1, 3, 11, 13, 21, 24, 31, 35][Math.floor(Math.random() * 8)];
-    this.progress(0.2, 'Raising the dungeon…');
-    const L = await this.loadLevel(n, 'normal', (f, t) => this.progress(0.2 + f * 0.75, t));
+    this.progress(0.2, t('Raising the dungeon…'));
+    const L = await this.loadLevel(n, 'normal', (f, text) => this.progress(0.2 + f * 0.75, text));
     const run = newRun('normal');
     this.demo = this.makeGame(L, run, true);
     this.demo.monsters.forEach((m) => { m.ambush = true; });
@@ -207,7 +219,7 @@ class App {
   titleState() {
     const saved = store.loadRun();
     return {
-      canContinue: !!saved, continueText: saved ? `Level ${saved.level} · ${difficulty(saved.difficulty).name} · ${saved.score.toLocaleString()} pts` : '',
+      canContinue: !!saved, continueText: saved ? t('Level {n} · {difficulty} · {score} pts', { n: saved.level, difficulty: t(difficulty(saved.difficulty).name), score: saved.score.toLocaleString(locale()) }) : '',
       framed, version: this.server.version, touch: isTouchDevice(),
     };
   }
@@ -219,7 +231,7 @@ class App {
     this.hud.show(false);
     this.updateTouch();
     this.music('title');
-    this.screens.show(titleHtml(this.titleState()), {
+    this.screens.show(() => titleHtml(this.titleState()), {
       continue: () => this.continueRun(),
       new: () => this.chooseDifficulty((d) => this.newGame(d, this.server.startLevel || 1)),
       levels: () => this.levelSelect(),
@@ -231,7 +243,7 @@ class App {
   }
 
   chooseDifficulty(cb) {
-    this.screens.push(difficultyHtml(this.settings.get('difficulty')), {
+    this.screens.push(() => difficultyHtml(this.settings.get('difficulty')), {
       pick: (id) => { this.settings.set('difficulty', id); cb(id); },
       back: () => this.screens.pop(),
     }, { back: () => this.screens.pop() });
@@ -240,25 +252,27 @@ class App {
   levelSelect() {
     const unlocked = this.server.unlockAllLevels ? LEVEL_COUNT : Math.max(store.unlocked(), this.server.startLevel || 1);
     const levels = LEVELS.map((_, i) => levelInfo(i + 1));
-    this.screens.push(levelSelectHtml(levels, unlocked), {
+    this.screens.push(() => levelSelectHtml(levels, unlocked), {
       pick: (n) => this.chooseDifficulty((d) => this.newGame(d, parseInt(n, 10))),
       back: () => this.screens.pop(),
     }, { back: () => this.screens.pop() });
   }
 
   showHelp() {
-    this.screens.push(helpHtml(this.settings), { back: () => this.screens.pop() }, { back: () => this.screens.pop() });
+    this.screens.push(() => helpHtml(this.settings), { back: () => this.screens.pop() }, { back: () => this.screens.pop() });
   }
 
   showSettings(tab = 'game') {
     const s = this.settings;
     const extra = { maxName: this.server.maxNameLength || 16, autoQuality: autoQuality() };
-    const render = (t) => {
-      tab = t;
-      const scr = this.screens.current;
+    let scr;
+    const render = (id, focus = true) => {
+      tab = id;
+      scr ||= this.screens.current;
+      scr.opts.redraw = () => render(tab, false);
       scr.el.innerHTML = settingsHtml(s, tab, extra);
       wire(scr.el);
-      this.screens.focusFirst();
+      if (focus) this.screens.focusFirst();
     };
     const wire = (el) => {
       for (const inp of el.querySelectorAll('[data-set]')) {
@@ -272,14 +286,14 @@ class App {
           const lab = el.querySelector(`[data-val="${k}"]`);
           if (lab) lab.textContent = inp.nextElementSibling ? inp.parentElement.querySelector('.val').textContent : '';
           if (lab) {
-            const fmt = { mouseSens: (x) => x.toFixed(2), keyTurnSpeed: (x) => x.toFixed(2), gamepadSens: (x) => x.toFixed(2), touchSens: (x) => x.toFixed(2), brightness: (x) => x.toFixed(2), fov: (x) => `${x}°`, renderScale: (x) => (x === 0 ? 'auto' : `${Math.round(x * 100)}%`) }[k] || ((x) => `${Math.round(x * 100)}%`);
+            const fmt = { mouseSens: (x) => x.toFixed(2), keyTurnSpeed: (x) => x.toFixed(2), gamepadSens: (x) => x.toFixed(2), touchSens: (x) => x.toFixed(2), brightness: (x) => x.toFixed(2), fov: (x) => `${x}°`, renderScale: (x) => (x === 0 ? t('auto') : `${Math.round(x * 100)}%`) }[k] || ((x) => `${Math.round(x * 100)}%`);
             lab.textContent = fmt(val);
           }
         });
       }
     };
     this.screens.push('', {
-      tab: (t) => render(t),
+      tab: (id) => render(id),
       back: () => this.closeSettings(),
       reset: () => { s.reset(); render(tab); },
       resetkeys: () => { const d = JSON.parse(JSON.stringify((new Settings({})).v.keys)); s.set('keys', d); render(tab); },
@@ -287,7 +301,7 @@ class App {
       clearaccent: () => { s.set('accent', ''); render(tab); },
       bind: (arg, btn) => {
         const [action, idx] = arg.split(':');
-        btn.classList.add('wait'); btn.textContent = 'Press…';
+        btn.classList.add('wait'); btn.textContent = t('Press…');
         this.input.capture = (code) => {
           const keys = JSON.parse(JSON.stringify(s.get('keys')));
           if (code) for (const a of Object.keys(keys)) keys[a] = keys[a].map((c) => (c === code ? '' : c)); // unbind duplicates
@@ -302,30 +316,31 @@ class App {
 
   closeSettings() {
     this.screens.pop();
-    if (this.needReload && this.game) { this.needReload = false; this.hud.message('Texture quality applies from the next level.', 'info'); }
+    if (this.needReload && this.game) { this.needReload = false; this.hud.message(t('Texture quality applies from the next level.'), 'info'); }
   }
 
   async showScores(tab = 'all', highlight = null) {
-    const render = (t, list, offline) => {
+    const render = (id, list, offline) => {
       const scr = this.screens.current;
       if (!scr || !scr.el.dataset.scores) return;
-      scr.el.innerHTML = scoresHtml(t, list, highlight, offline);
+      scr.opts.redraw = () => { scr.el.innerHTML = scoresHtml(id, list, highlight, offline); };
+      scr.opts.redraw();
       this.screens.focusFirst();
     };
-    const load = async (t) => {
-      render(t, null);
+    const load = async (id) => {
+      render(id, null);
       let list = null, offline = false;
       try {
-        const r = await fetch(`api/scores?difficulty=${encodeURIComponent(t)}`, { cache: 'no-store' });
+        const r = await fetch(`api/scores?difficulty=${encodeURIComponent(id)}`, { cache: 'no-store' });
         if (!r.ok) throw new Error(r.status);
         list = (await r.json()).scores || [];
       } catch {
         offline = true;
-        list = store.localScores().filter((e) => t === 'all' || e.difficulty === t).slice(0, 10);
+        list = store.localScores().filter((e) => id === 'all' || e.difficulty === id).slice(0, 10);
       }
-      render(t, list, offline);
+      render(id, list, offline);
     };
-    this.screens.push('', { tab: (t) => load(t), back: () => this.screens.pop() }, { back: () => this.screens.pop(), onShow: (el) => { el.dataset.scores = '1'; load(tab); } });
+    this.screens.push('', { tab: (id) => load(id), back: () => this.screens.pop() }, { back: () => this.screens.pop(), onShow: (el) => { el.dataset.scores = '1'; load(tab); } });
   }
 
   // ------------------------------------------------------------ runs
@@ -348,7 +363,7 @@ class App {
       run.practice = true;
     }
     store.clearRun();
-    if (startLevel === 1) this.screens.show(`<p class="story">${STORY.intro}</p><div class="menu row"><button class="btn primary" data-action="go">Begin</button></div>`, { go: () => this.startRun(run) }, { back: () => this.startRun(run), start: () => this.startRun(run) });
+    if (startLevel === 1) this.screens.show(() => `<p class="story">${t(STORY.intro)}</p><div class="menu row"><button class="btn primary" data-action="go">${t('Begin')}</button></div>`, { go: () => this.startRun(run) }, { back: () => this.startRun(run), start: () => this.startRun(run) });
     else this.startRun(run);
   }
 
@@ -359,11 +374,12 @@ class App {
     this.hud.show(false);
     this.updateTouch();
     const info = levelInfo(run.level);
-    this.showLoading(`Level ${run.level}: ${info.name}`);
+    const title = t('Level {n}: {name}', { n: run.level, name: t(info.name) });
+    this.showLoading(title);
     this.demo = null;
     if (!fromDeath || !this.game || this.game.L.n !== run.level || this.needReload) {
       this.needReload = false;
-      this.currentLevel = await this.loadLevel(run.level, run.difficulty, (f, t) => this.progress(f, `Level ${run.level}: ${info.name} — ${t}`));
+      this.currentLevel = await this.loadLevel(run.level, run.difficulty, (f, text) => this.progress(f, `${title} — ${text}`));
     } else {
       this.renderer.setLevel(this.currentLevel); // fresh doors/occupancy
     }
@@ -384,8 +400,8 @@ class App {
     this.hud.show(true);
     this.hud.automap = false;
     this.updateTouch();
-    this.hud.message(`${run.level}. ${info.name}`, 'boss');
-    if (info.boss) setTimeout(() => this.game && this.hud.message('A great evil stirs ahead…', 'warn'), 1800);
+    this.hud.message(`${run.level}. ${t(info.name)}`, 'boss');
+    if (info.boss) setTimeout(() => this.game && this.hud.message(t('A great evil stirs ahead…'), 'warn'), 1800);
     if (!this.input.touchActive()) this.input.lock();
   }
 
@@ -399,7 +415,7 @@ class App {
     setTimeout(() => { this.ignoreUnlock = false; }, 100);
     this.updateTouch();
     const g = this.game;
-    this.screens.show(pauseHtml({ framed, levelText: `${g.L.n}. ${g.L.name} — ${difficulty(g.run.difficulty).name}` }), {
+    this.screens.show(() => pauseHtml({ framed, levelText: `${g.L.n}. ${t(g.L.name)} — ${t(difficulty(g.run.difficulty).name)}` }), {
       resume: () => this.resume(),
       settings: () => this.showSettings(),
       help: () => this.showHelp(),
@@ -422,7 +438,7 @@ class App {
     this.screens.clear();
     this.hud.show(false);
     this.game = null;
-    this.showLoading('Returning to the surface…');
+    this.showLoading(t('Returning to the surface…'));
     await this.startAttract();
     this.hideLoading();
     this.showTitle();
@@ -445,7 +461,7 @@ class App {
     this.music('levelclear');
     setTimeout(() => {
       this.hud.show(false);
-      this.screens.show(intermissionHtml(summary, run), {
+      this.screens.show(() => intermissionHtml(summary, run), {
         next: () => this.nextLevel(),
         quit: () => { run.level = Math.min(LEVEL_COUNT, summary.n + 1); store.saveRun(run); this.quitToTitle(); },
       }, { start: () => this.nextLevel(), back: () => {} });
@@ -472,7 +488,7 @@ class App {
         snap.xp = run.xp;
         snap.time = run.time;
         snap.kills = run.kills;
-        this.hud.message(`${snap.lives} ${snap.lives === 1 ? 'life' : 'lives'} left`, 'warn');
+        this.hud.message(snap.lives === 1 ? t('1 life left') : t('{n} lives left', { n: snap.lives }), 'warn');
         this.startRun(snap, true);
       } else this.endRun(false);
     }, 2800);
@@ -501,17 +517,17 @@ class App {
       await this.quitToTitle();
       this.showScores(run.difficulty, entry);
     };
-    this.screens.show(gameOverHtml(run, won, this.settings.get('playerName'), maxName, won ? STORY.victory : ''), {
+    this.screens.show(() => gameOverHtml(run, won, document.getElementById('nameinput')?.value ?? this.settings.get('playerName'), maxName, won ? t(STORY.victory) : ''), {
       submit,
       skip: () => { this.game = null; this.quitToTitle(); },
     }, { back: () => {} });
   }
 
   // ------------------------------------------------------------ loop
-  loop(t) {
-    requestAnimationFrame((tt) => this.loop(tt));
-    let dt = (t - this.last) / 1000;
-    this.last = t;
+  loop(now) {
+    requestAnimationFrame((ts) => this.loop(ts));
+    let dt = (now - this.last) / 1000;
+    this.last = now;
     if (!(dt > 0)) return;
     this.frameAvg = this.frameAvg * 0.95 + dt * 1000 * 0.05;
     this.fpsAvg = 1000 / this.frameAvg;
@@ -564,7 +580,7 @@ class App {
 
 const app = new App();
 window.addEventListener('DOMContentLoaded', () => {
-  app.boot().catch((e) => { console.error(e); app.fatal(`Failed to start: ${e.message}`); });
+  app.boot().catch((e) => { console.error(e); app.fatal(t('Failed to start: {error}', { error: e.message })); });
 });
 window.__app = app;
 export default app;

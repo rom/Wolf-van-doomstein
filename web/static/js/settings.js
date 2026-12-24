@@ -1,15 +1,16 @@
 // Persistent user settings (localStorage): key bindings, video, audio, UI theme.
 'use strict';
+import { N_ } from './i18n.js';
 
 const KEY = 'wvd.settings.v1';
 
 export const ACTIONS = [
-  ['forward', 'Move forward'], ['back', 'Move backward'], ['strafeLeft', 'Strafe left'], ['strafeRight', 'Strafe right'],
-  ['turnLeft', 'Turn left'], ['turnRight', 'Turn right'], ['fire', 'Fire'], ['use', 'Use / open'], ['run', 'Run'],
-  ['nextWeapon', 'Next weapon'], ['prevWeapon', 'Previous weapon'],
-  ['weapon1', 'Knife'], ['weapon2', 'Pistol'], ['weapon3', 'Shotgun'], ['weapon4', 'Chaingun'],
-  ['weapon5', 'Rocket launcher'], ['weapon6', 'Plasma rifle'], ['weapon7', 'Tesla coilgun'], ['weapon8', 'Doom cannon'],
-  ['map', 'Automap'], ['pause', 'Pause / menu'],
+  ['forward', N_('Move forward')], ['back', N_('Move backward')], ['strafeLeft', N_('Strafe left')], ['strafeRight', N_('Strafe right')],
+  ['turnLeft', N_('Turn left')], ['turnRight', N_('Turn right')], ['fire', N_('Fire')], ['use', N_('Use / open')], ['run', N_('Run')],
+  ['nextWeapon', N_('Next weapon')], ['prevWeapon', N_('Previous weapon')],
+  ['weapon1', N_('Knife')], ['weapon2', N_('Pistol')], ['weapon3', N_('Shotgun')], ['weapon4', N_('Chaingun')],
+  ['weapon5', N_('Rocket launcher')], ['weapon6', N_('Plasma rifle')], ['weapon7', N_('Tesla coilgun')], ['weapon8', N_('Doom cannon')],
+  ['map', N_('Automap')], ['pause', N_('Pause / menu')],
 ];
 
 export const DEFAULT_KEYS = {
@@ -22,14 +23,14 @@ export const DEFAULT_KEYS = {
 };
 
 export const UI_THEMES = {
-  classic: { name: 'Classic Inferno', accent: '#ff3b1f', accent2: '#ffc94a', bg: '#0b0605', panel: 'rgba(22,10,8,0.86)', text: '#f6e9dc', muted: '#b39a88', font: 'display' },
-  hellfire: { name: 'Hellfire', accent: '#ff7a00', accent2: '#ffe066', bg: '#120400', panel: 'rgba(36,10,2,0.86)', text: '#fff1e0', muted: '#c79a74', font: 'display' },
-  arctic: { name: 'Arctic Steel', accent: '#39c6ff', accent2: '#c8f1ff', bg: '#03080d', panel: 'rgba(6,18,28,0.86)', text: '#e8f6ff', muted: '#8aa9bd', font: 'display' },
-  toxic: { name: 'Toxic Lab', accent: '#5dff3b', accent2: '#e2ff5c', bg: '#030a03', panel: 'rgba(6,22,6,0.86)', text: '#eaffe3', muted: '#8fb684', font: 'display' },
-  royal: { name: 'Royal Crypt', accent: '#b46bff', accent2: '#ffd36b', bg: '#07030d', panel: 'rgba(20,8,32,0.86)', text: '#f3eaff', muted: '#a691bd', font: 'display' },
-  blood: { name: 'Blood Moon', accent: '#d10f2f', accent2: '#ff8fa0', bg: '#080002', panel: 'rgba(28,2,8,0.88)', text: '#ffe8ec', muted: '#c08590', font: 'display' },
-  retro: { name: 'Retro VGA', accent: '#fcfc54', accent2: '#54fcfc', bg: '#0000a8', panel: 'rgba(0,0,120,0.92)', text: '#fcfcfc', muted: '#a8a8fc', font: 'mono' },
-  contrast: { name: 'High Contrast', accent: '#ffffff', accent2: '#ffff00', bg: '#000000', panel: 'rgba(0,0,0,0.95)', text: '#ffffff', muted: '#dddddd', font: 'sans' },
+  classic: { name: N_('Classic Inferno'), accent: '#ff3b1f', accent2: '#ffc94a', bg: '#0b0605', panel: 'rgba(22,10,8,0.86)', text: '#f6e9dc', muted: '#b39a88', font: 'display' },
+  hellfire: { name: N_('Hellfire'), accent: '#ff7a00', accent2: '#ffe066', bg: '#120400', panel: 'rgba(36,10,2,0.86)', text: '#fff1e0', muted: '#c79a74', font: 'display' },
+  arctic: { name: N_('Arctic Steel'), accent: '#39c6ff', accent2: '#c8f1ff', bg: '#03080d', panel: 'rgba(6,18,28,0.86)', text: '#e8f6ff', muted: '#8aa9bd', font: 'display' },
+  toxic: { name: N_('Toxic Lab'), accent: '#5dff3b', accent2: '#e2ff5c', bg: '#030a03', panel: 'rgba(6,22,6,0.86)', text: '#eaffe3', muted: '#8fb684', font: 'display' },
+  royal: { name: N_('Royal Crypt'), accent: '#b46bff', accent2: '#ffd36b', bg: '#07030d', panel: 'rgba(20,8,32,0.86)', text: '#f3eaff', muted: '#a691bd', font: 'display' },
+  blood: { name: N_('Blood Moon'), accent: '#d10f2f', accent2: '#ff8fa0', bg: '#080002', panel: 'rgba(28,2,8,0.88)', text: '#ffe8ec', muted: '#c08590', font: 'display' },
+  retro: { name: N_('Retro VGA'), accent: '#fcfc54', accent2: '#54fcfc', bg: '#0000a8', panel: 'rgba(0,0,120,0.92)', text: '#fcfcfc', muted: '#a8a8fc', font: 'mono' },
+  contrast: { name: N_('High Contrast'), accent: '#ffffff', accent2: '#ffff00', bg: '#000000', panel: 'rgba(0,0,0,0.95)', text: '#ffffff', muted: '#dddddd', font: 'sans' },
 };
 
 export const QUALITY = {
@@ -60,6 +61,7 @@ export function defaults(server = {}) {
     theme: server.defaultTheme && UI_THEMES[server.defaultTheme] ? server.defaultTheme : 'classic', accent: '',
     hudScale: 1, hudOpacity: 1, crosshair: 'cross', crosshairColor: '', minimap: true, touchControls: 'auto', touchOpacity: 0.6,
     reduceMotion: false,
+    lang: '', // en | sv | '' = as the browser
   };
 }
 
@@ -80,7 +82,7 @@ export class Settings {
   set(k, val) { this.v[k] = val; this.save(); for (const f of this.listeners) f(k, val); }
   onChange(f) { this.listeners.push(f); }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.v)); } catch { /* private mode */ } }
-  reset() { const name = this.v.playerName; this.v = defaults(this.server); this.v.playerName = name; this.save(); for (const f of this.listeners) f('*'); }
+  reset() { const { playerName, lang } = this.v; this.v = { ...defaults(this.server), playerName, lang }; this.save(); for (const f of this.listeners) f('*'); }
   qualityName() { return this.v.quality === 'auto' ? autoQuality() : this.v.quality; }
   quality() {
     const q = { ...QUALITY[this.qualityName()] };

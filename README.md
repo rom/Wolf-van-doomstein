@@ -27,6 +27,8 @@ three bosses and a final megaboss. A single hardened Go binary serves it.
 - **Hardened**: Landlock, seccomp-bpf, capability drop, no_new_privs,
   privilege drop, a locked-down systemd unit, SELinux and AppArmor policies,
   strict CSP, rate limits.
+- **English and Swedish**: follows the browser, or pick a flag in the top
+  right corner of the menus.
 - **Arcade ready**: drops into
   [rom/arcadelauncher](https://github.com/rom/arcadelauncher) and returns to
   it cleanly.
@@ -81,11 +83,11 @@ make test
 ```
 
 ```bash
-node tools/simtest.mjs && node tools/bosstest.mjs
+node --test tools/i18n.test.mjs && node tools/simtest.mjs && node tools/bosstest.mjs
 ```
 
-The second command (also `make test-js`) checks that all 40 levels are solvable at every
-difficulty and runs the game simulation and boss fights headlessly.
+The second command (also `make test-js`) checks that every text has a Swedish translation
+and that all 40 levels are solvable at every difficulty, and runs the game simulation and boss fights headlessly.
 
 ## Licence
 

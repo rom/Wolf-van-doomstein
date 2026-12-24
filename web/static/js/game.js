@@ -2,6 +2,7 @@
 // doors and secrets, pickups, particles, dynamic lights and scoring.
 'use strict';
 import { clamp, wrapAngle, rng, TAU } from './util.js';
+import { t } from './i18n.js';
 import { WALL, DOOR, SECRET, FLOOR } from './levels.js';
 import { MONSTERS, ITEMS, DECOR, WEAPONS, weaponById, AMMO_MAX, difficulty } from './data.js';
 
@@ -241,7 +242,7 @@ export class Game {
       for (const o of this.monsters) if (o.def.minion && !o.dead) this.killMonster(o);
       this.items.push({ kind: 'xp_orb', x: m.x, y: m.y, bob: 0 });
       this.ctx.hooks.bossDead?.(m);
-      this.message(`${m.def.name} has fallen! The exit is open.`, 'boss');
+      this.message(t('{name} has fallen! The exit is open.', { name: t(m.def.name) }), 'boss');
     }
     if (m.kind === 'boss_minion' || m.kind === 'eye' || m.kind === 'gargoyle') this.spawnEffect('e:explosion', m.x, 0.3 + m.fly, m.y, 1.0, 0.6);
   }
@@ -345,7 +346,7 @@ export class Game {
   bossThink(m, dt, dist, canSee) {
     const frac = m.hp / m.maxHp;
     const newPhase = frac < 0.33 ? 2 : frac < 0.66 ? 1 : 0;
-    if (newPhase > m.phase) { m.phase = newPhase; this.sfx('boss_roar', m.x, m.y, { voice: m.def.voice }); this.shake(0.6); this.message(`${m.def.name} grows furious!`, 'boss'); }
+    if (newPhase > m.phase) { m.phase = newPhase; this.sfx('boss_roar', m.x, m.y, { voice: m.def.voice }); this.shake(0.6); this.message(t('{name} grows furious!', { name: t(m.def.name) }), 'boss'); }
     const T = m.timers;
     T.b -= dt; T.c -= dt;
     const alive = (k) => this.monsters.filter((o) => !o.dead && o.kind === k).length;
@@ -514,7 +515,7 @@ export class Game {
     run.weapons[id] = true;
     const w = weaponById(id);
     if (w.ammo) run.ammo[w.ammo] = Math.min(AMMO_MAX[w.ammo], run.ammo[w.ammo] + Math.round(({ bullets: 30, shells: 10, rockets: 6, cells: 60 }[w.ammo]) * Math.max(1, this.diff.ammo)));
-    if (!had && announce) { this.message(`You got the ${w.name}!`, 'weapon'); this.switchWeapon(id); }
+    if (!had && announce) { this.message(t('You got the {weapon}!', { weapon: t(w.name) }), 'weapon'); this.switchWeapon(id); }
     return true;
   }
 
@@ -546,7 +547,7 @@ export class Game {
     if (!used) return false;
     this.sfx(def.sfx);
     p.pickup = Math.min(1, p.pickup + 0.4);
-    this.message(def.msg, def.key ? 'key' : def.power || def.life ? 'power' : 'pickup');
+    this.message(t(def.msg), def.key ? 'key' : def.power || def.life ? 'power' : 'pickup');
     return true;
   }
 
@@ -579,7 +580,7 @@ export class Game {
     const sw = this.L.exit.switch;
     const ray = this.castRay(p.x, p.y, dx, dy, 1.6);
     if (ray.dist < 1.6 && ray.cx === sw.x && ray.cy === sw.y) {
-      if (this.boss && !this.boss.dead) { this.sfx('door_locked'); this.message(`Defeat ${this.boss.def.name} first!`, 'warn'); return; }
+      if (this.boss && !this.boss.dead) { this.sfx('door_locked'); this.message(t('Defeat {name} first!', { name: t(this.boss.def.name) }), 'warn'); return; }
       this.sfx('switch');
       this.finishLevel();
       return;
@@ -602,11 +603,11 @@ export class Game {
       this.addScore(Math.round(500 * this.diff.score));
       this.addXP(40);
       this.sfx('secret');
-      this.message('You found a secret!', 'secret');
+      this.message(t('You found a secret!'), 'secret');
       return;
     }
     if (d.kind !== 'normal' && !this.p.keys.has(d.kind)) {
-      if (byPlayer && (!d.lockMsgT || this.time - d.lockMsgT > 1.2)) { d.lockMsgT = this.time; this.sfx('door_locked', d.x + 0.5, d.y + 0.5); this.message(`You need the ${d.kind} key.`, 'warn'); }
+      if (byPlayer && (!d.lockMsgT || this.time - d.lockMsgT > 1.2)) { d.lockMsgT = this.time; this.sfx('door_locked', d.x + 0.5, d.y + 0.5); this.message(d.kind === 'red' ? t('You need the red key.') : d.kind === 'blue' ? t('You need the blue key.') : t('You need the gold key.'), 'warn'); }
       return;
     }
     d.state = 'opening';
@@ -882,7 +883,7 @@ export class Game {
     const p = this.p, run = this.run, dv = derived(run);
     if (!p.dead) { this.levelTime += dt; run.time += dt; }
     // powerups
-    for (const k of Object.keys(p.power)) { p.power[k] -= dt; if (p.power[k] <= 0) { delete p.power[k]; this.message(`${k === 'strength' ? 'Berserk' : k === 'shield' ? 'Invulnerability' : 'Haste'} wore off`, 'info'); } }
+    for (const k of Object.keys(p.power)) { p.power[k] -= dt; if (p.power[k] <= 0) { delete p.power[k]; this.message(k === 'strength' ? t('Berserk wore off') : k === 'shield' ? t('Invulnerability wore off') : t('Haste wore off'), 'info'); } }
     // turning
     if (!p.dead) {
       p.angle = wrapAngle(p.angle + input.turn);

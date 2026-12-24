@@ -28,8 +28,9 @@ run: build
 test:
 	go test ./...
 
-# headless client tests: level solvability, simulation and boss fights (needs node)
+# headless client tests: translations, level solvability, simulation and boss fights (needs node)
 test-js:
+	node --test tools/i18n.test.mjs
 	node tools/simtest.mjs
 	node tools/bosstest.mjs
 
